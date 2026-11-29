@@ -19,6 +19,7 @@ const COLOR_GIRO: Record<GiroRadiografia, string> = {
   industria: '#7C3AED', construccion: '#EA580C', reparto: '#2563EB', alimentos: '#16A34A', automotriz: '#64748B', comida: '#DB2777',
 };
 const ESCALA = ['#FDE68A', '#FDBA74', '#F97316', '#DC2626', '#7F1D1D'];
+const NIVEL_ESCALA = ['Bajo', 'Medio bajo', 'Medio', 'Alto', 'Muy alto'];
 const kmA = (lat: number, lon: number) =>
   Math.round(Math.hypot((lat - PUNTO_PARTIDA.lat) * 111, (lon - PUNTO_PARTIDA.lon) * 111 * Math.cos((lat * Math.PI) / 180)));
 const esc = (t: string) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -138,7 +139,7 @@ export const RadiografiaCarga: React.FC = () => {
       const c = L.circleMarker([x.m.lat, x.m.lon], {
         radius: 5 + 28 * Math.sqrt(x.v / max), color: '#fff', weight: 1, fillColor: ESCALA[idx], fillOpacity: 0.8,
       });
-      c.bindTooltip(`${i + 1}. ${esc(x.m.nombre)}: ${fmt(x.v)}`);
+      c.bindTooltip(`${i + 1}. ${esc(x.m.nombre)}: ${fmt(x.v)} · ${NIVEL_ESCALA[idx]}`);
       c.on('click', () => verMunicipio(x.m));
       c.addTo(g);
     });
@@ -231,8 +232,27 @@ export const RadiografiaCarga: React.FC = () => {
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
           <div className="xl:col-span-3 bg-[#140E24] border border-purple-900/40 rounded-2xl overflow-hidden">
             <p className="px-4 pt-3 font-bold text-white">🗺️ {nombreEstado(estado)}: {metrica === 'grandes' ? 'empresas de 51+ empleados' : 'negocios'} de {nombreGiros}</p>
-            <p className="px-4 text-gray-400">Círculo más grande y más rojo = más concentración. Toca un municipio para ver su industria.</p>
-            <div ref={divEstado} style={{ height: 520 }} className="mt-2" />
+            <p className="px-4 text-gray-400">Cada círculo es un municipio: el color y el tamaño dicen cuánto hay (ver leyenda). Toca uno para ver su industria.</p>
+            <div className="relative mt-2">
+              <div ref={divEstado} style={{ height: 520 }} />
+              {ranking.length > 0 && (() => {
+                const max = Math.max(1, ...ranking.map(x => x.v));
+                const corte = (i: number) => Math.ceil((i / 5) * max);
+                return (
+                  <div id="leyenda-radiografia" className="absolute bottom-3 left-3 z-[500] bg-white/95 text-slate-800 rounded-xl shadow-lg px-3 py-2 text-[11px] max-w-[250px]">
+                    <p className="font-bold mb-1">{metrica === 'grandes' ? 'Empresas de 51+ empleados' : 'Negocios del giro'} por municipio</p>
+                    {ESCALA.map((c, i) => ({ c, i })).reverse().map(({ c, i }) => (
+                      <p key={c} className="flex items-center gap-2">
+                        <span className="w-3.5 h-3.5 rounded-full inline-block border border-white shadow" style={{ backgroundColor: c }} />
+                        <b className="w-16">{NIVEL_ESCALA[i]}</b>
+                        <span className="font-mono text-slate-600">{i === 4 ? `${fmt(corte(4))} o más` : `${fmt(i === 0 ? 1 : corte(i))} – ${fmt(Math.max(corte(i + 1) - 1, i === 0 ? 1 : corte(i)))}`}</span>
+                      </p>
+                    ))}
+                    <p className="mt-1 text-slate-500 border-t border-slate-200 pt-1">Tamaño del círculo = cantidad (más grande, más negocios). ⭐ = tu punto de partida.</p>
+                  </div>
+                );
+              })()}
+            </div>
           </div>
           <div className="xl:col-span-2 bg-[#140E24] border border-purple-900/40 rounded-2xl p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -301,7 +321,7 @@ export const RadiografiaCarga: React.FC = () => {
                       <span key={g} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: COLOR_GIRO[g] }} />{NOMBRE_GIRO_RADIOGRAFIA[g].replace(/^\S+\s/, '')}</span>
                     ))}
                     <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full inline-block bg-zinc-400" />Otros giros</span>
-                    <span>Punto grande = 51+ empleados · ① agrupación</span>
+                    <span className="basis-full text-slate-500">Color del punto = giro de la empresa · punto grande = 51+ empleados, chico = 31 a 50 · círculo morado punteado con número = agrupación (zona industrial, central o corredor) · ⭐ = tu punto de partida</span>
                   </div>
                 </div>
                 <div className="xl:col-span-2 space-y-2">
