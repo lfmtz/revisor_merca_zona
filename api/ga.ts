@@ -360,7 +360,7 @@ function crearPorDispositivo(): Record<string, number> {
 }
 
 function crearPorRegion(): Record<string, number> {
-  return { 'Ciudad de México': 0, 'Estado de México': 0, Puebla: 0, 'Querétaro': 0, otros: 0 };
+  return { 'Ciudad de México': 0, 'Estado de México': 0, Puebla: 0, 'Querétaro': 0, Hidalgo: 0, Tlaxcala: 0, Morelos: 0, Guanajuato: 0, otros: 0 };
 }
 
 function crearPorCanal(): Record<string, number> {
@@ -437,6 +437,10 @@ function normRegion(v: string): string {
   }
   if (s === 'puebla') return 'Puebla';
   if (s === 'queretaro' || s === 'querétaro' || s === 'queretaro de arteaga') return 'Querétaro';
+  if (s === 'hidalgo') return 'Hidalgo';
+  if (s === 'tlaxcala') return 'Tlaxcala';
+  if (s === 'morelos') return 'Morelos';
+  if (s === 'guanajuato') return 'Guanajuato';
   return 'otros';
 }
 

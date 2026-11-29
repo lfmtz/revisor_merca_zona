@@ -1,4 +1,5 @@
-// Centro aproximado (zona urbana) de alcaldías y municipios: Valle de México, Puebla y Querétaro.
+// Centro aproximado (zona urbana) de alcaldías y municipios: Valle de México, Puebla, Querétaro,
+// Hidalgo, Tlaxcala, Morelos y Guanajuato.
 // Se usa para ubicar la cuadrícula del escaneo en el municipio correcto.
 export const CENTROS_MUNICIPIO: Record<string, { lat: number; lon: number; radio_km: number }> = {
   // Ciudad de México
@@ -74,6 +75,60 @@ export const CENTROS_MUNICIPIO: Record<string, { lat: number; lon: number; radio
   'pedro escobedo': { lat: 20.5002, lon: -100.1425, radio_km: 2 },
   'tequisquiapan': { lat: 20.5251, lon: -99.8928, radio_km: 2 },
   'santiago de queretaro': { lat: 20.6172, lon: -100.4213, radio_km: 6.7 },
+  // Hidalgo (centro urbano ponderado por población, Censo 2020)
+  'pachuca de soto': { lat: 20.1001, lon: -98.7632, radio_km: 5.1 },
+  'mineral de la reforma': { lat: 20.0730, lon: -98.6968, radio_km: 2 },
+  'tizayuca': { lat: 19.8370, lon: -98.9797, radio_km: 2 },
+  'tulancingo de bravo': { lat: 20.0869, lon: -98.3602, radio_km: 2.4 },
+  'tula de allende': { lat: 20.0523, lon: -99.3443, radio_km: 2 },
+  'tepeji del rio de ocampo': { lat: 19.9090, lon: -99.3425, radio_km: 2 },
+  'huejutla de reyes': { lat: 21.1408, lon: -98.4135, radio_km: 2 },
+  'tepeapulco': { lat: 19.7874, lon: -98.5525, radio_km: 2 },
+  'atotonilco de tula': { lat: 20.0081, lon: -99.2209, radio_km: 2 },
+  'ixmiquilpan': { lat: 20.4826, lon: -99.2190, radio_km: 2 },
+  'actopan': { lat: 20.2729, lon: -98.9451, radio_km: 2 },
+  // Tlaxcala (centro urbano ponderado por población, Censo 2020)
+  'tlaxcala': { lat: 19.3156, lon: -98.2407, radio_km: 2 },
+  'san pablo del monte': { lat: 19.1229, lon: -98.1646, radio_km: 2 },
+  'huamantla': { lat: 19.3153, lon: -97.9246, radio_km: 2 },
+  'apizaco': { lat: 19.4091, lon: -98.1408, radio_km: 2 },
+  'chiautempan': { lat: 19.3130, lon: -98.1921, radio_km: 2 },
+  'zacatelco': { lat: 19.2062, lon: -98.2421, radio_km: 2 },
+  'calpulalpan': { lat: 19.5872, lon: -98.5683, radio_km: 2 },
+  // Morelos (centro urbano ponderado por población, Censo 2020)
+  'cuernavaca': { lat: 18.9370, lon: -99.2251, radio_km: 4.5 },
+  'jiutepec': { lat: 18.9008, lon: -99.1751, radio_km: 3.0 },
+  'cuautla': { lat: 18.8302, lon: -98.9417, radio_km: 3.6 },
+  'temixco': { lat: 18.8452, lon: -99.2372, radio_km: 3.0 },
+  'emiliano zapata': { lat: 18.8439, lon: -99.1880, radio_km: 2 },
+  'yautepec': { lat: 18.8835, lon: -99.0661, radio_km: 2 },
+  'xochitepec': { lat: 18.8021, lon: -99.2372, radio_km: 2.4 },
+  'ayala': { lat: 18.7638, lon: -98.9835, radio_km: 2 },
+  'jojutla': { lat: 18.6146, lon: -99.1805, radio_km: 2 },
+  // Guanajuato (centro urbano ponderado por población, Censo 2020)
+  'leon': { lat: 21.1252, lon: -101.6679, radio_km: 8.2 },
+  'irapuato': { lat: 20.6732, lon: -101.3564, radio_km: 4.2 },
+  'celaya': { lat: 20.5319, lon: -100.8199, radio_km: 4.2 },
+  'salamanca': { lat: 20.5691, lon: -101.1993, radio_km: 2.8 },
+  'guanajuato': { lat: 21.0185, lon: -101.2586, radio_km: 2 },
+  'silao de la victoria': { lat: 20.9475, lon: -101.4269, radio_km: 2 },
+  'san francisco del rincon': { lat: 21.0179, lon: -101.8539, radio_km: 2 },
+  'apaseo el grande': { lat: 20.5483, lon: -100.6833, radio_km: 2 },
+  'valle de santiago': { lat: 20.3899, lon: -101.1942, radio_km: 2 },
+  'san miguel de allende': { lat: 20.9125, lon: -100.7477, radio_km: 3.0 },
+  'cortazar': { lat: 20.4786, lon: -100.9592, radio_km: 2 },
+  'dolores hidalgo cuna de la independencia nacional': { lat: 21.1547, lon: -100.9332, radio_km: 2.3 },
+  'acambaro': { lat: 20.0270, lon: -100.7208, radio_km: 2.3 },
+  'salvatierra': { lat: 20.2108, lon: -100.8775, radio_km: 2 },
+  'san luis de la paz': { lat: 21.2954, lon: -100.5171, radio_km: 2 },
+  'penjamo': { lat: 20.4319, lon: -101.7245, radio_km: 2 },
+  'purisima del rincon': { lat: 21.0374, lon: -101.8670, radio_km: 2.1 },
+  'santa cruz de juventino rosas': { lat: 20.6424, lon: -100.9913, radio_km: 2 },
+  'uriangato': { lat: 20.1402, lon: -101.1786, radio_km: 2 },
+  'villagran': { lat: 20.5161, lon: -100.9960, radio_km: 2 },
+  'san felipe': { lat: 21.4781, lon: -101.2161, radio_km: 2 },
+  'comonfort': { lat: 20.7190, lon: -100.7575, radio_km: 2 },
+  'moroleon': { lat: 20.1272, lon: -101.1966, radio_km: 2 },
 };
 
 function normalizar(t: string): string {

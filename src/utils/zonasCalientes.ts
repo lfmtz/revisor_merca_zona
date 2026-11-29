@@ -117,6 +117,7 @@ export interface ZonaCaliente {
 // Estado de cada código postal por sus dos primeros dígitos (para sumar estados, agrega su rango aquí).
 const RANGOS_CP: [number, number, string][] = [
   [1, 16, 'Ciudad de México'], [50, 57, 'Estado de México'], [72, 75, 'Puebla'], [76, 76, 'Querétaro'],
+  [42, 43, 'Hidalgo'], [90, 90, 'Tlaxcala'], [62, 62, 'Morelos'], [36, 38, 'Guanajuato'],
 ];
 export const estadoDeCp = (cp: string): string => {
   const n = Number(String(cp).slice(0, 2));

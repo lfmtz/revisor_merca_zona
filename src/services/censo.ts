@@ -14,6 +14,8 @@ export interface Ageb {
   distancia_km: number;
 }
 
+import { centroMunicipio } from '../data/municipios_centro';
+
 let cache: Promise<Ageb[]> | null = null;
 
 export function cargarAgebs(): Promise<Ageb[]> {
@@ -84,11 +86,17 @@ export interface PerfilHogares {
 /** Resume los AGEB dentro del círculo (o los del municipio si se indica). */
 export function perfilZona(todos: Ageb[], centro: { lat: number; lon: number }, radioKm: number, municipio = ''): PerfilHogares {
   const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  // "Santiago de Querétaro" → "queretaro"; "Ecatepec de Morelos" → "ecatepec"
-  const mun = normal(municipio).replace(/^santiago de /, '').split(' de ')[0];
+  // "Santiago de Querétaro" → "queretaro"; "Ecatepec de Morelos" → "ecatepec".
+  // Se compara el nombre completo o su forma corta (no "contiene": "Tula" no debe agarrar "Tulancingo").
+  const corto = (t: string) => normal(t).replace(/^santiago de /, '').split(' de ')[0].trim();
+  const mun = corto(municipio);
+  // Mismo nombre en dos estados (p. ej. Emiliano Zapata): solo AGEB cerca del centro de ese municipio.
+  const cm = municipio ? centroMunicipio(municipio) : null;
   const agebs = todos
     .map(a => ({ ...a, distancia_km: Number(km(centro.lat, centro.lon, a.lat, a.lon).toFixed(1)) }))
-    .filter(a => mun ? normal(a.mun).includes(mun) : a.distancia_km <= radioKm);
+    .filter(a => mun
+      ? corto(a.mun) === mun && (!cm || km(cm.lat, cm.lon, a.lat, a.lon) <= 45)
+      : a.distancia_km <= radioKm);
 
   let pob = 0, viv = 0, e0 = 0, e18 = 0, e25 = 0, e60 = 0, escS = 0, escP = 0, auto = 0, moto = 0, inter = 0, pc = 0, vivDatos = 0;
   let ss = 0, ssP = 0, ocu = 0, adultos = 0, idxS = 0, idxV = 0;

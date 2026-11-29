@@ -145,7 +145,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 21.0190,
     lng: -101.2574,
     zoom: 10,
-    municipios: ["León", "Irapuato", "Celaya", "Salamanca", "Guanajuato", "San Miguel de Allende", "Silao", "Dolores Hidalgo"],
+    municipios: ["León", "Irapuato", "Celaya", "Salamanca", "Guanajuato", "Silao de la Victoria", "San Francisco del Rincón", "Apaseo el Grande", "Valle de Santiago", "San Miguel de Allende", "Cortazar", "Dolores Hidalgo Cuna de la Independencia Nacional", "Acámbaro", "Salvatierra", "San Luis de la Paz", "Pénjamo", "Purísima del Rincón", "Santa Cruz de Juventino Rosas", "Uriangato", "Villagrán", "San Felipe", "Comonfort", "Moroleón"],
     codigo_postal_prefijos: ["36", "37", "38"]
   },
   "Guerrero": {
@@ -163,7 +163,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 20.1011,
     lng: -98.7591,
     zoom: 10,
-    municipios: ["Pachuca de Soto", "Mineral de la Reforma", "Tulancingo de Bravo", "Tula de Allende", "Tizayuca", "Huejutla de Reyes", "Ixmiquilpan"],
+    municipios: ["Pachuca de Soto", "Mineral de la Reforma", "Tizayuca", "Tulancingo de Bravo", "Tula de Allende", "Tepeji del Río de Ocampo", "Huejutla de Reyes", "Tepeapulco", "Atotonilco de Tula", "Ixmiquilpan", "Actopan"],
     codigo_postal_prefijos: ["42", "43"]
   },
   "Jalisco": {
@@ -204,7 +204,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 18.9242,
     lng: -99.2216,
     zoom: 11,
-    municipios: ["Cuernavaca", "Jiutepec", "Cuautla", "Temixco", "Yautepec", "Emiliano Zapata", "Xochitepec"],
+    municipios: ["Cuernavaca", "Jiutepec", "Cuautla", "Temixco", "Emiliano Zapata", "Yautepec", "Xochitepec", "Ayala", "Jojutla"],
     codigo_postal_prefijos: ["62"]
   },
   "Nayarit": {
@@ -312,7 +312,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 19.3182,
     lng: -98.2375,
     zoom: 11,
-    municipios: ["Tlaxcala", "Apizaco", "Huamantla", "Chiautempan", "San Pablo del Monte", "Zacatelco", "Calpulalpan"],
+    municipios: ["Tlaxcala", "San Pablo del Monte", "Huamantla", "Apizaco", "Chiautempan", "Zacatelco", "Calpulalpan"],
     codigo_postal_prefijos: ["90"]
   },
   "Veracruz": {

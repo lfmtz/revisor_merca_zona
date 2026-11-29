@@ -26,7 +26,7 @@ const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email:
 const FRANJAS = ['todo el día', ...Array.from({ length: 12 }, (_, i) => `${String(i * 2).padStart(2, '0')}:00–${String((i * 2 + 2) % 24).padStart(2, '0')}:00`)];
 const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 
-const CORTO: Record<string, string> = { 'Ciudad de México': 'CDMX', 'Estado de México': 'Edomex', Puebla: 'Puebla', 'Querétaro': 'Qro' };
+const CORTO: Record<string, string> = { 'Ciudad de México': 'CDMX', 'Estado de México': 'Edomex', Puebla: 'Pue', 'Querétaro': 'Qro', Hidalgo: 'Hgo', Tlaxcala: 'Tlax', Morelos: 'Mor', Guanajuato: 'Gto' };
 const origen = (r: ResumenModelo) => {
   const t = Object.entries(r.pctRegion || {}).filter(([k, v]) => k !== 'otros' && v > 0).sort((a, b) => b[1] - a[1]);
   return t.length ? t.map(([k, v]) => `${CORTO[k] || k} ${v}%`).join(' · ') : '—';
