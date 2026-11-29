@@ -184,6 +184,7 @@ export function generarCuadricula(
         lon: Number(lon.toFixed(6)),
         zoom: radioAZoom(radioCelda),
         radio_celda_km: radioCelda,
+        lado_km: pasoKm,
         dist_al_centro_km: Number(Math.sqrt(xKm * xKm + yKm * yKm).toFixed(2)),
       });
     }
@@ -197,6 +198,7 @@ export function generarCuadricula(
       lon: Number(lonCenter.toFixed(6)),
       zoom: radioAZoom(radioCelda),
       radio_celda_km: radioCelda,
+      lado_km: pasoKm,
       dist_al_centro_km: 0
     });
   }

@@ -316,10 +316,13 @@ export const TerritoryMap: React.FC<TerritoryMapProps> = ({
           const isActive = activeCellIndex !== undefined && idx + 1 === activeCellIndex;
           const isDone = activeCellIndex !== undefined && idx + 1 < activeCellIndex;
 
-          const cellCircle = L.circle([cell.lat, cell.lon], {
-            radius: cell.radio_celda_km * 1000,
+          // Cada celda es un cuadro (así se escanea); los cuadros quedan uno junto al otro, sin encimarse.
+          const medioLat = (cell.lado_km ?? cell.radio_celda_km * 1.4) / 2 / 111;
+          const medioLon = (cell.lado_km ?? cell.radio_celda_km * 1.4) / 2 / (111 * Math.cos(cell.lat * Math.PI / 180));
+          const cellCircle = L.rectangle([[cell.lat - medioLat, cell.lon - medioLon], [cell.lat + medioLat, cell.lon + medioLon]], {
             color: isActive ? '#22C55E' : isDone ? '#9333EA' : '#6B21A8',
-            weight: isActive ? 2.5 : 1.5,
+            weight: isActive ? 2.5 : 1,
+            opacity: isActive ? 1 : 0.55,
             fillColor: isActive ? '#4ADE80' : isDone ? '#C084FC' : '#6B21A8',
             fillOpacity: isActive ? 0.28 : isDone ? 0.12 : 0.05
           });
@@ -329,7 +332,7 @@ export const TerritoryMap: React.FC<TerritoryMapProps> = ({
               <div style="font-weight: 800; font-size: 12px; color: ${isActive ? '#16A34A' : '#6B21A8'};">
                 📐 Celda #${idx + 1} ${isActive ? '⚡ (Escaneando ahora)' : isDone ? '✓ (Procesada)' : ''}
               </div>
-              <div style="font-size: 11px; margin-top: 2px;">Radio celda: <b>${cell.radio_celda_km} km</b></div>
+              <div style="font-size: 11px; margin-top: 2px;">Cuadro de <b>${cell.lado_km ?? cell.radio_celda_km} km</b> por lado</div>
               <div style="font-size: 10px; color: #64748B; font-family: monospace;">Lat: ${cell.lat.toFixed(4)}, Lon: ${cell.lon.toFixed(4)}</div>
             </div>
           `);

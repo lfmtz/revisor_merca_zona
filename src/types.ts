@@ -36,6 +36,7 @@ export interface GridCell {
   zoom: number;
   radio_celda_km: number;
   dist_al_centro_km: number;
+  lado_km?: number;          // lado del cuadro que cubre la celda
 }
 
 export interface Lead {

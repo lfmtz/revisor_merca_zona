@@ -174,13 +174,14 @@ export default function App() {
   }, [geoCenter.lat, geoCenter.lon, radioKm, gridMode]);
 
   const baseLocation = useMemo(() => {
+    // El círculo punteado va en el mismo centro que la cuadrícula (punto de partida o municipio).
     return {
-      lat: baseGeo.lat,
-      lng: baseGeo.lon,
-      nombre: baseMunicipio ? `${baseMunicipio}, ${baseEstado || estado}` : (baseEstado || estado),
+      lat: geoCenter.lat,
+      lng: geoCenter.lon,
+      nombre: alrededorTrabajo && puntoElegido ? 'punto de partida' : (municipio ? `${municipio}, ${estado}` : estado),
       radioKm: radioKm
     };
-  }, [baseGeo, baseMunicipio, baseEstado, estado, radioKm]);
+  }, [geoCenter.lat, geoCenter.lon, alrededorTrabajo, puntoElegido, municipio, estado, radioKm]);
 
   // Logging helper
   const addLog = (message: string, type: ExtractionLog['type'] = 'info') => {
