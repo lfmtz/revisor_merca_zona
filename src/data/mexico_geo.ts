@@ -43,6 +43,15 @@ export const ESTADOS_MEXICO: string[] = [
   "Zacatecas"
 ];
 
+/** Estados con datos completos en la app (negocios DENUE + Censo 2020 + centros de municipio).
+ *  Para sumar otro estado: procesar su Censo (scripts/procesar_censo.py), sus centros de municipio y agregarlo aquí. */
+export const ESTADOS_CON_DATOS = [
+  'Ciudad de México', 'México', 'Puebla', 'Querétaro', 'Hidalgo', 'Tlaxcala', 'Morelos', 'Guanajuato',
+];
+
+/** Nombre para mostrar ("México" → "Estado de México"; la clave interna no cambia). */
+export const nombreEstado = (e: string) => (e === 'México' ? 'Estado de México' : e);
+
 export const ESTADOS_DATA: Record<string, EstadoMexico> = {
   "Aguascalientes": {
     nombre: "Aguascalientes",
@@ -181,12 +190,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 19.2826,
     lng: -99.6557,
     zoom: 10,
-    municipios: [
-      "Ecatepec de Morelos", "Nezahualcóyotl", "Toluca", "Naucalpan de Juárez",
-      "Tlalnepantla de Baz", "Chimalhuacán", "Cuautitlán Izcalli", "Atizapán de Zaragoza",
-      "Tultitlán", "Ixtapaluca", "Nicolás Romero", "Tecámac", "Valle de Chalco", "Metepec",
-      "Chalco", "Coacalco de Berriozábal", "Huixquilucan", "Texcoco"
-    ],
+    municipios: ["Ecatepec de Morelos", "Nezahualcóyotl", "Toluca", "Naucalpan de Juárez", "Tlalnepantla de Baz", "Chimalhuacán", "Cuautitlán Izcalli", "Atizapán de Zaragoza", "Tultitlán", "Ixtapaluca", "Nicolás Romero", "Tecámac", "Valle de Chalco", "Metepec", "Chalco", "Coacalco de Berriozábal", "Huixquilucan", "Texcoco", "La Paz", "Zumpango", "Chicoloapan", "Acolman", "Zinacantepec", "Tultepec", "Huehuetoca", "Lerma", "San Mateo Atenco", "Ixtlahuaca", "Tepotzotlán", "Almoloya de Juárez", "Tenango del Valle", "Atenco", "Melchor Ocampo", "Teoloyucan", "San Felipe del Progreso", "Ocoyoacac", "Atlacomulco", "Tianguistenco", "Tenancingo", "Nextlalpan"],
     codigo_postal_prefijos: ["50", "51", "52", "53", "54", "55", "56", "57"]
   },
   "Michoacán": {

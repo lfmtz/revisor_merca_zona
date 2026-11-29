@@ -1,3 +1,4 @@
+import { nombreEstado } from '../data/mexico_geo';
 import React, { useState, useEffect } from 'react';
 import { 
   X, 
@@ -102,7 +103,7 @@ export const ApifyExtractorModal: React.FC<ApifyExtractorModalProps> = ({
 
   const ubicacion = circulo
     ? `${circulo.radioKm} km alrededor de mi trabajo`
-    : (municipio ? `${municipio}, ${estado}` : estado);
+    : (municipio ? `${municipio}, ${nombreEstado(estado)}` : nombreEstado(estado));
 
   useEffect(() => {
     if (categoria) {

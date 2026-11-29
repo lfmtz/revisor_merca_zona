@@ -45,6 +45,22 @@ export const CENTROS_MUNICIPIO: Record<string, { lat: number; lon: number; radio
   'zumpango': { lat: 19.7970, lon: -99.0990, radio_km: 5 },
   'toluca': { lat: 19.2920, lon: -99.6570, radio_km: 7 },
   'metepec': { lat: 19.2510, lon: -99.6040, radio_km: 4 },
+  // Estado de México: resto de municipios de 50 mil habitantes o más (Censo 2020)
+  'zinacantepec': { lat: 19.2856, lon: -99.7282, radio_km: 2 },
+  'huehuetoca': { lat: 19.8261, lon: -99.2039, radio_km: 2 },
+  'lerma': { lat: 19.2964, lon: -99.5210, radio_km: 2.3 },
+  'san mateo atenco': { lat: 19.2687, lon: -99.5382, radio_km: 2.7 },
+  'ixtlahuaca': { lat: 19.5709, lon: -99.7637, radio_km: 2 },
+  'tepotzotlan': { lat: 19.7227, lon: -99.2194, radio_km: 2 },
+  'almoloya de juarez': { lat: 19.3704, lon: -99.7586, radio_km: 2 },
+  'tenango del valle': { lat: 19.1051, lon: -99.5884, radio_km: 2 },
+  'melchor ocampo': { lat: 19.7076, lon: -99.1405, radio_km: 2 },
+  'teoloyucan': { lat: 19.7530, lon: -99.1774, radio_km: 2 },
+  'ocoyoacac': { lat: 19.2717, lon: -99.4582, radio_km: 2 },
+  'atlacomulco': { lat: 19.7995, lon: -99.8741, radio_km: 2 },
+  'tianguistenco': { lat: 19.1784, lon: -99.4686, radio_km: 2 },
+  'tenancingo': { lat: 18.9632, lon: -99.5942, radio_km: 2 },
+  'nextlalpan': { lat: 19.7426, lon: -99.0755, radio_km: 2 },
   // Puebla (centro urbano ponderado por población, Censo 2020)
   'puebla': { lat: 19.0327, lon: -98.2012, radio_km: 8.3 },
   'tehuacan': { lat: 18.4615, lon: -97.3976, radio_km: 3.8 },
@@ -129,6 +145,9 @@ export const CENTROS_MUNICIPIO: Record<string, { lat: number; lon: number; radio
   'san felipe': { lat: 21.4781, lon: -101.2161, radio_km: 2 },
   'comonfort': { lat: 20.7190, lon: -100.7575, radio_km: 2 },
   'moroleon': { lat: 20.1272, lon: -101.1966, radio_km: 2 },
+  // Nombres exactos de la lista de municipios (evita confundir nombres parecidos entre estados)
+  'valle de chalco': { lat: 19.2885, lon: -98.9417, radio_km: 2.7 },  // México
+  'san felipe del progreso': { lat: 19.7148, lon: -99.9501, radio_km: 2 },  // México
 };
 
 function normalizar(t: string): string {

@@ -39,7 +39,7 @@ import {
   downloadTextFile, 
   copyPhoneListToClipboard 
 } from './utils/dataProcessor';
-import { ESTADOS_MEXICO, ESTADOS_DATA } from './data/mexico_geo';
+import { ESTADOS_MEXICO, ESTADOS_DATA, ESTADOS_CON_DATOS, nombreEstado } from './data/mexico_geo';
 import { escanearZonaDenue, ResultadoNse } from './services/denueScan';
 import { BASE_TRABAJO, PUNTO_PARTIDA, PuntoPartida, establecerPuntoPartida } from './services/apifyService';
 import { PuntoPartidaSelector, ModoUbicacion } from './components/PuntoPartidaSelector';
@@ -92,8 +92,6 @@ export default function App() {
   // Parameters
   const [estado, setEstado] = useState<string>('Ciudad de México');
   const [municipio, setMunicipio] = useState<string>('Iztacalco');
-  const [baseEstado, setBaseEstado] = useState<string>('Ciudad de México');
-  const [baseMunicipio, setBaseMunicipio] = useState<string>('Iztacalco');
   const [radioKm, setRadioKm] = useState<number>(8);
   // Punto de partida: mi trabajo, mi ubicación (GPS), otra dirección o un municipio completo
   const [modoUbicacion, setModoUbicacion] = useState<ModoUbicacion>('trabajo');
@@ -161,9 +159,6 @@ export default function App() {
     return geocodificarZona(estado, municipio);
   }, [estado, municipio, alrededorTrabajo, puntoElegido, radioKm]);
 
-  const baseGeo = useMemo(() => {
-    return geocodificarZona(baseEstado || estado, baseMunicipio);
-  }, [baseEstado, estado, baseMunicipio]);
 
   const gridEstimation = useMemo(() => {
     return estimarAntesDeEjecutar(radioKm, gridMode);
@@ -435,9 +430,9 @@ export default function App() {
                         }}
                         className="w-full bg-[#0A0713] border border-[#6B21A8]/60 focus:border-[#C084FC] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none transition shadow-inner font-medium"
                       >
-                        {ESTADOS_MEXICO.map((est) => (
+                        {ESTADOS_CON_DATOS.map((est) => (
                           <option key={est} value={est} className="bg-[#130E22] text-white">
-                            {est}
+                            {nombreEstado(est)}
                           </option>
                         ))}
                       </select>
@@ -448,20 +443,16 @@ export default function App() {
                       <label className="block text-xs font-bold uppercase tracking-wider text-[#C084FC] mb-2">
                         Municipio o Alcaldía:
                       </label>
-                      <input
-                        id="input-municipio"
-                        type="text"
-                        list="municipios-list"
+                      <select
+                        id="select-municipio"
                         value={municipio}
                         onChange={(e) => setMunicipio(e.target.value)}
-                        placeholder="Ej: Iztacalco, Guadalajara, Monterrey..."
                         className="w-full bg-[#0A0713] border border-[#6B21A8]/60 focus:border-[#C084FC] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none transition shadow-inner font-medium"
-                      />
-                      <datalist id="municipios-list">
-                        {availableMunicipios.map((m) => (
-                          <option key={m} value={m} />
+                      >
+                        {[...availableMunicipios].sort((a, b) => a.localeCompare(b, 'es')).map((m) => (
+                          <option key={m} value={m} className="bg-[#130E22] text-white">{m}</option>
                         ))}
-                      </datalist>
+                      </select>
                     </div>
                   </div>
 
@@ -535,54 +526,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Section 3: Base de Operaciones */}
-                <div className="bg-[#140E24] border border-[#4C2889]/60 rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
-                  <div className="flex items-center gap-2.5 pb-3 border-b border-[#3B1F6E]/50">
-                    <Navigation className="w-5 h-5 text-amber-400" />
-                    <div>
-                      <h3 className="font-bold text-base text-white">
-                        3. Base de Operaciones (Equipo de Ventas)
-                      </h3>
-                      <p className="text-xs text-[#E9D5FF]/70">
-                        Ubicación física de salida para cálculo logístico y rutas
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#E9D5FF] mb-1">
-                        Estado Base:
-                      </label>
-                      <select
-                        id="select-base-estado"
-                        value={baseEstado}
-                        onChange={(e) => setBaseEstado(e.target.value)}
-                        className="w-full bg-[#0A0713] border border-[#6B21A8]/60 focus:border-[#C084FC] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                      >
-                        {ESTADOS_MEXICO.map((est) => (
-                          <option key={est} value={est} className="bg-[#130E22] text-white">
-                            {est}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#E9D5FF] mb-1">
-                        Municipio Base:
-                      </label>
-                      <input
-                        id="input-base-municipio"
-                        type="text"
-                        value={baseMunicipio}
-                        onChange={(e) => setBaseMunicipio(e.target.value)}
-                        placeholder="Ej: Zapopan, Benito Juárez..."
-                        className="w-full bg-[#0A0713] border border-[#6B21A8]/60 focus:border-[#C084FC] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
               </div>
 
               {/* Right Column: Pre-Scan Estimator & CTA (5 cols) */}

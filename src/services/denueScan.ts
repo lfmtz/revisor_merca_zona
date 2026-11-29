@@ -3,6 +3,7 @@
 // nivel socioeconómico estimado por colonia.
 
 import { GridMode, Lead, ZoneAnalysisResult, ExtractionLog, CategorySummary } from '../types';
+import { nombreEstado } from '../data/mexico_geo';
 import { generarCuadricula, geocodificarZona, MODOS_CUADRICULA } from '../utils/gridEngine';
 import {
   IndicadoresZona, indicadoresVacios, sumarIndicadores, calcularIndiceNse, nivelDesdeIndice, NivelNse,
@@ -79,7 +80,7 @@ export async function escanearZonaDenue(
   if (opciones.centro) { municipio = ''; estado = ''; }
   const celdas = generarCuadricula(centro.lat, centro.lon, radioKm, modo);
   const lado = MODOS_CUADRICULA[modo].paso_km;
-  const ubicacion = opciones.etiqueta || (municipio.trim() ? `${municipio.trim()}, ${estado}` : estado);
+  const ubicacion = opciones.etiqueta || (municipio.trim() ? `${municipio.trim()}, ${nombreEstado(estado)}` : nombreEstado(estado));
 
   const log = (message: string, type: ExtractionLog['type'] = 'info') => onLog?.({
     id: `log_${Date.now()}_${Math.random()}`,
