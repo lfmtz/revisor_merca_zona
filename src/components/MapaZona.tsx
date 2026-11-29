@@ -14,14 +14,18 @@ import { NOMBRE_SEGMENTO } from '../utils/modelos';
 
 type Vista = 'colonias' | 'calor' | 'negocios' | 'hogares';
 type VarHogar = 'nivel' | 'sinauto' | 'adultos';
-type CapaCalor = 'total' | 'alto' | 'bajo' | 'construccion' | 'reparto' | 'alimentos' | 'automotriz' | 'comida';
+type CapaCalor = 'total' | 'alto' | 'bajo' | 'carga';
 const CAPAS_GENERALES = [['total', 'Todos los negocios'], ['alto', 'Giros de zona alta'], ['bajo', 'Giros populares']] as const;
 const CAPAS_CARGA = [['construccion', '🧱 Construcción'], ['reparto', '📦 Reparto y mayoreo'], ['alimentos', '🥖 Abarrotes y alimentos'],
   ['automotriz', '🔧 Talleres'], ['comida', '🍽️ Restaurantes']] as const;
-const valorCapa = (d: ResultadoNse['densidad'][number], c: CapaCalor) =>
-  c === 'total' || c === 'alto' || c === 'bajo' ? d[c] : (d.seg?.[c] || 0);
-const nombreCapa = (c: CapaCalor) =>
-  c === 'total' ? 'negocios' : c === 'alto' ? 'giros de zona alta' : c === 'bajo' ? 'giros populares' : `negocios de ${NOMBRE_SEGMENTO[c].toLowerCase()}`;
+const TODOS_CARGA = CAPAS_CARGA.map(([k]) => k as string);
+/** Valor de un cuadro: capa general, o la SUMA de los giros de carga marcados. */
+const valorCapa = (d: ResultadoNse['densidad'][number], c: CapaCalor, segs: string[]) =>
+  c === 'carga' ? segs.reduce((s, k) => s + (d.seg?.[k] || 0), 0) : d[c];
+const nombreCapa = (c: CapaCalor, segs: string[]) =>
+  c === 'total' ? 'negocios' : c === 'alto' ? 'giros de zona alta' : c === 'bajo' ? 'giros populares'
+    : segs.length === TODOS_CARGA.length ? 'negocios de todos los giros de carga'
+    : `negocios de ${segs.map(k => NOMBRE_SEGMENTO[k].toLowerCase()).join(' + ')}`;
 
 const NIVELES = [
   { nivel: 'A/B', color: '#16A34A', texto: 'Alto' },
@@ -82,6 +86,12 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
   const [vista, setVista] = useState<Vista>('colonias');
   const [nivelesActivos, setNivelesActivos] = useState<Set<string>>(new Set(NIVELES.map(n => n.nivel)));
   const [capaCalor, setCapaCalor] = useState<CapaCalor>('total');
+  const [segsSel, setSegsSel] = useState<string[]>([]);   // giros de carga marcados (uno o varios)
+  const alternarSeg = (k: string) => {
+    const sig = segsSel.includes(k) ? segsSel.filter(x => x !== k) : [...segsSel, k];
+    setSegsSel(sig);
+    setCapaCalor(sig.length ? 'carga' : 'total');
+  };
   const [filtroGiro, setFiltroGiro] = useState('');
   const [mostrarAnillos, setMostrarAnillos] = useState(true);
   const [zoom, setZoom] = useState(13);
@@ -96,11 +106,11 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
   const baseCalor = useMemo(() => {
     const m = new Map<string, number>();
     for (const d of nse.densidad) {
-      const v = valorCapa(d, capaCalor);
+      const v = valorCapa(d, capaCalor, segsSel);
       if (v > 0) m.set(`${Math.round(d.lat / pasoCalor)},${Math.round(d.lon / pasoCalor)}`, v);
     }
     return m;
-  }, [nse, capaCalor, pasoCalor]);
+  }, [nse, capaCalor, segsSel, pasoCalor]);
   const clusters = useMemo(() => {
     return detectarClusters(baseCalor, pasoCalor).map(c => {
       // Colonia y C.P. más cercanos al centro del cluster
@@ -254,7 +264,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
         for (let i = 0; i < cortes.length; i++) if (v >= cortes[i]) idx = i;
         return idx;
       };
-      const etiqueta = nombreCapa(capaCalor);
+      const etiqueta = nombreCapa(capaCalor, segsSel);
       suav.forEach((v, k) => {
         const [i, j] = k.split(',').map(Number);
         const idx = colorDe(v);
@@ -376,7 +386,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
         }).bindTooltip(`${n} negocios · clic para acercar`, { direction: 'top' }).addTo(g);
       });
     }
-  }, [vista, nivelesActivos, capaCalor, filtroGiro, zoom, nse, leads, nivelPorColonia, agebs, varHogar, clusters, baseCalor]);
+  }, [vista, nivelesActivos, capaCalor, segsSel, filtroGiro, zoom, nse, leads, nivelPorColonia, agebs, varHogar, clusters, baseCalor]);
 
   const alternarNivel = (n: string) => {
     setNivelesActivos(prev => {
@@ -469,15 +479,34 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
       {vista === 'calor' && (
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="text-gray-400 mr-1">Mostrar concentración de:</span>
-          {[...CAPAS_GENERALES, ...CAPAS_CARGA].map(([k, t]) => (
+          {CAPAS_GENERALES.map(([k, t]) => (
             <button
               key={k}
-              onClick={() => setCapaCalor(k)}
+              onClick={() => { setCapaCalor(k); setSegsSel([]); }}
               className={`px-2.5 py-1 rounded-lg font-bold ${capaCalor === k ? 'bg-[#9333EA] text-white' : 'bg-[#1C1433] text-[#E9D5FF]'}`}
             >
               {t}
             </button>
           ))}
+          <span className="basis-full h-0" />
+          <span className="text-gray-400 mr-1">Giros de carga <span className="text-gray-500">(marca uno o varios)</span>:</span>
+          {CAPAS_CARGA.map(([k, t]) => (
+            <button
+              key={k}
+              id={`btn-giro-${k}`}
+              onClick={() => alternarSeg(k)}
+              className={`px-2.5 py-1 rounded-lg font-bold border ${segsSel.includes(k) ? 'bg-[#9333EA] border-[#C084FC] text-white' : 'bg-[#1C1433] border-transparent text-[#E9D5FF]'}`}
+            >
+              {segsSel.includes(k) ? '✓ ' : ''}{t}
+            </button>
+          ))}
+          <button
+            id="btn-giro-todos"
+            onClick={() => { const todos = segsSel.length === TODOS_CARGA.length; setSegsSel(todos ? [] : TODOS_CARGA); setCapaCalor(todos ? 'total' : 'carga'); }}
+            className="px-2.5 py-1 rounded-lg font-bold bg-emerald-800 hover:bg-emerald-700 text-white"
+          >
+            {segsSel.length === TODOS_CARGA.length ? 'Quitar todos' : 'Todos los de carga'}
+          </button>
         </div>
       )}
 
@@ -503,7 +532,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
           )}
           {vista === 'calor' && (
             <>
-              <p className="font-bold mb-1">{nombreCapa(capaCalor).replace(/^./, x => x.toUpperCase())} por cuadro de ~275 m</p>
+              <p className="font-bold mb-1">{nombreCapa(capaCalor, segsSel).replace(/^./, x => x.toUpperCase())} por cuadro de ~275 m</p>
               <div className="flex h-2.5 rounded overflow-hidden">
                 {ESCALA_CALOR.map(c => <span key={c} className="flex-1" style={{ backgroundColor: c }} />)}
               </div>
@@ -544,7 +573,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
 
       {vista === 'calor' && (
         <div id="lista-clusters" className="bg-[#140E24] border border-purple-900/40 rounded-2xl p-4 space-y-2">
-          <p className="text-sm font-extrabold text-white">📍 Clusters de {nombreCapa(capaCalor)}</p>
+          <p className="text-sm font-extrabold text-white">📍 Clusters de {nombreCapa(capaCalor, segsSel)}</p>
           {clusters.length === 0 ? (
             <p className="text-xs text-gray-400">No hay concentraciones claras de este giro en la zona escaneada.</p>
           ) : (
