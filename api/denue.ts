@@ -13,7 +13,7 @@ import {
   clasificarGiro, esEstablecimientoGrande, normalizarTexto,
   indicadoresVacios, IndicadoresZona,
 } from '../src/utils/nse.js';
-import { segmentoDeClase } from '../src/utils/segmentos.js';
+import { segmentoDeClase, SEG_DENSIDAD } from '../src/utils/segmentos.js';
 
 const DENUE_BUSCAR = 'https://www.inegi.org.mx/app/api/denue/v1/consulta/Buscar';
 const DENUE = `${DENUE_BUSCAR}/todos`;
@@ -174,7 +174,8 @@ export default async function handler(req: any, res: any) {
   const categorias: Record<string, [number, number]> = {};
   const colonias: Record<string, { ind: IndicadoresZona; lat: number; lon: number; cp: string; seg: Record<string, number> }> = {};
   const puntos: [number, number, string][] = [];
-  const densidad: Record<string, [number, number, number]> = {}; // "i,j" → [total, alto, bajo]
+  // "i,j" → [total, alto, bajo, ...negocios por giro de SEG_DENSIDAD]
+  const densidad: Record<string, number[]> = {};
   const candidatos: { s: number; n: any }[] = [];
   let conTelefono = 0;
 
@@ -213,10 +214,12 @@ export default async function handler(req: any, res: any) {
 
     puntos.push([la, lo, clase]);
     const dk = `${Math.floor(la / PASO_DENSIDAD)},${Math.floor(lo / PASO_DENSIDAD)}`;
-    const dv = densidad[dk] || (densidad[dk] = [0, 0, 0]);
+    const dv = densidad[dk] || (densidad[dk] = new Array(3 + SEG_DENSIDAD.length).fill(0));
     dv[0]++;
     if (giro === 'alto') dv[1]++;
     if (giro === 'bajo') dv[2]++;
+    const iSeg = sg ? (SEG_DENSIDAD as readonly string[]).indexOf(sg) : -1;
+    if (iSeg >= 0) dv[3 + iSeg]++;
 
     const estr = rangoEstrato(x.Estrato || '');
     candidatos.push({

@@ -4,6 +4,8 @@ import { Lead } from '../types';
 import { ResultadoNse, ColoniaNse } from '../services/denueScan';
 import { PUNTO_PARTIDA, rutaDesdeTrabajo } from '../services/apifyService';
 import { cargarAgebs, perfilZona, Ageb } from '../services/censo';
+import { suavizar, detectarClusters, Cluster } from '../utils/clusters';
+import { NOMBRE_SEGMENTO } from '../utils/modelos';
 
 // Mapa de la zona con 3 vistas claras:
 //  1) Colonias por nivel socioeconómico (círculo por colonia: color = nivel, tamaño = negocios)
@@ -12,7 +14,14 @@ import { cargarAgebs, perfilZona, Ageb } from '../services/censo';
 
 type Vista = 'colonias' | 'calor' | 'negocios' | 'hogares';
 type VarHogar = 'nivel' | 'sinauto' | 'adultos';
-type CapaCalor = 'total' | 'alto' | 'bajo';
+type CapaCalor = 'total' | 'alto' | 'bajo' | 'construccion' | 'reparto' | 'alimentos' | 'automotriz' | 'comida';
+const CAPAS_GENERALES = [['total', 'Todos los negocios'], ['alto', 'Giros de zona alta'], ['bajo', 'Giros populares']] as const;
+const CAPAS_CARGA = [['construccion', '🧱 Construcción'], ['reparto', '📦 Reparto y mayoreo'], ['alimentos', '🥖 Abarrotes y alimentos'],
+  ['automotriz', '🔧 Talleres'], ['comida', '🍽️ Restaurantes']] as const;
+const valorCapa = (d: ResultadoNse['densidad'][number], c: CapaCalor) =>
+  c === 'total' || c === 'alto' || c === 'bajo' ? d[c] : (d.seg?.[c] || 0);
+const nombreCapa = (c: CapaCalor) =>
+  c === 'total' ? 'negocios' : c === 'alto' ? 'giros de zona alta' : c === 'bajo' ? 'giros populares' : `negocios de ${NOMBRE_SEGMENTO[c].toLowerCase()}`;
 
 const NIVELES = [
   { nivel: 'A/B', color: '#16A34A', texto: 'Alto' },
@@ -80,6 +89,32 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
   const [agebs, setAgebs] = useState<Ageb[] | null>(null);
   const [censoError, setCensoError] = useState<string | null>(null);
   const [varHogar, setVarHogar] = useState<VarHogar>('nivel');
+  const [copiado, setCopiado] = useState<number | null>(null);
+
+  // Rejilla de la capa elegida y sus clusters (concentraciones de negocios)
+  const pasoCalor = nse.densidad[0]?.paso || 0.0025;
+  const baseCalor = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const d of nse.densidad) {
+      const v = valorCapa(d, capaCalor);
+      if (v > 0) m.set(`${Math.round(d.lat / pasoCalor)},${Math.round(d.lon / pasoCalor)}`, v);
+    }
+    return m;
+  }, [nse, capaCalor, pasoCalor]);
+  const clusters = useMemo(() => {
+    return detectarClusters(baseCalor, pasoCalor).map(c => {
+      // Colonia y C.P. más cercanos al centro del cluster
+      // (solo colonias con suficientes negocios: las chicas suelen ser capturas con colonia o C.P. equivocados)
+      const confiables = nse.colonias.filter(x => x.total >= 25);
+      let mejor: ColoniaNse | null = null, dmin = Infinity;
+      for (const col of (confiables.length ? confiables : nse.colonias)) {
+        const d = Math.hypot((col.lat - c.lat) * 111, (col.lon - c.lon) * 105);
+        if (d < dmin) { dmin = d; mejor = col; }
+      }
+      const dist = Math.hypot((c.lat - PUNTO_PARTIDA.lat) * 111, (c.lon - PUNTO_PARTIDA.lon) * 105);
+      return { ...c, colonia: mejor?.colonia || '', cp: mejor?.cp || '', distKm: Math.round(dist * 10) / 10 };
+    });
+  }, [baseCalor, pasoCalor, nse]);
 
   useEffect(() => {
     if (vista !== 'hogares' || agebs) return;
@@ -207,27 +242,10 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
     }
 
     if (vista === 'calor') {
-      // Suavizado 3×3 (centro 4, lados 2, esquinas 1) para ver corredores y no "ruido"
-      const paso = nse.densidad[0]?.paso || 0.0025;
-      const base = new Map<string, number>();
-      for (const d of nse.densidad) {
-        if (d[capaCalor] > 0) base.set(`${Math.round(d.lat / paso)},${Math.round(d.lon / paso)}`, d[capaCalor]);
-      }
-      const suav = new Map<string, number>();
-      base.forEach((_, k) => {
-        const [i, j] = k.split(',').map(Number);
-        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-          const kk = `${i + di},${j + dj}`;
-          if (suav.has(kk)) continue;
-          let sum = 0, peso = 0;
-          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-            const w = (a === 0 ? 2 : 1) * (b === 0 ? 2 : 1);
-            sum += (base.get(`${i + di + a},${j + dj + b}`) || 0) * w;
-            peso += w;
-          }
-          if (sum > 0) suav.set(kk, sum / peso);
-        }
-      });
+      // Suavizado 3×3 para ver corredores y no "ruido"
+      const paso = pasoCalor;
+      const base = baseCalor;
+      const suav = suavizar(base);
       const valores = [...suav.values()].sort((x, y) => x - y);
       const n = ESCALA_CALOR.length;
       const cortes = ESCALA_CALOR.map((_, i) => valores[Math.floor((i / n) * (valores.length - 1))] ?? 0);
@@ -236,7 +254,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
         for (let i = 0; i < cortes.length; i++) if (v >= cortes[i]) idx = i;
         return idx;
       };
-      const etiqueta = capaCalor === 'total' ? 'negocios' : capaCalor === 'alto' ? 'giros de zona alta' : 'giros populares';
+      const etiqueta = nombreCapa(capaCalor);
       suav.forEach((v, k) => {
         const [i, j] = k.split(',').map(Number);
         const idx = colorDe(v);
@@ -246,6 +264,27 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
         const real = base.get(k) || 0;
         r.bindTooltip(`${real.toLocaleString('es-MX')} ${etiqueta} en este cuadro (~275 m)`, { sticky: true });
         r.addTo(g);
+      });
+      // Clusters: círculo punteado + número
+      clusters.forEach((c, idx) => {
+        L.circle([c.lat, c.lon], { radius: c.radioKm * 1000, color: '#6B21A8', weight: 2, dashArray: '6 5', fill: false }).addTo(g);
+        const mk = L.marker([c.lat, c.lon], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div style="width:28px;height:28px;border-radius:50%;background:#6B21A8;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)">${idx + 1}</div>`,
+            iconSize: [28, 28], iconAnchor: [14, 14],
+          }),
+          zIndexOffset: 1000,
+        });
+        mk.bindPopup(`<div style="font-family:Poppins,sans-serif;font-size:12px;min-width:190px">
+          <div style="font-weight:800;color:#6B21A8">Cluster #${idx + 1}</div>
+          <div><b>${c.negocios.toLocaleString('es-MX')}</b> ${esc(etiqueta)}</div>
+          <div>${esc(c.colonia)} ${c.cp ? '· C.P. ' + esc(c.cp) : ''}</div>
+          <div style="color:#64748B">Radio ≈ ${c.radioKm} km · ${c.distKm} km de tu punto</div>
+          <a href="${rutaDesdeTrabajo(c.lat, c.lon)}" target="_blank" rel="noopener"
+             style="display:block;margin-top:6px;text-align:center;background:#16A34A;color:#fff;font-weight:700;padding:5px;border-radius:8px;text-decoration:none">🧭 Cómo llegar</a>
+        </div>`);
+        mk.addTo(g);
       });
     }
 
@@ -337,7 +376,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
         }).bindTooltip(`${n} negocios · clic para acercar`, { direction: 'top' }).addTo(g);
       });
     }
-  }, [vista, nivelesActivos, capaCalor, filtroGiro, zoom, nse, leads, nivelPorColonia, agebs, varHogar]);
+  }, [vista, nivelesActivos, capaCalor, filtroGiro, zoom, nse, leads, nivelPorColonia, agebs, varHogar, clusters, baseCalor]);
 
   const alternarNivel = (n: string) => {
     setNivelesActivos(prev => {
@@ -430,7 +469,7 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
       {vista === 'calor' && (
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="text-gray-400 mr-1">Mostrar concentración de:</span>
-          {([['total', 'Todos los negocios'], ['alto', 'Giros de zona alta'], ['bajo', 'Giros populares']] as const).map(([k, t]) => (
+          {[...CAPAS_GENERALES, ...CAPAS_CARGA].map(([k, t]) => (
             <button
               key={k}
               onClick={() => setCapaCalor(k)}
@@ -464,11 +503,12 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
           )}
           {vista === 'calor' && (
             <>
-              <p className="font-bold mb-1">Negocios por cuadro de ~275 m</p>
+              <p className="font-bold mb-1">{nombreCapa(capaCalor).replace(/^./, x => x.toUpperCase())} por cuadro de ~275 m</p>
               <div className="flex h-2.5 rounded overflow-hidden">
                 {ESCALA_CALOR.map(c => <span key={c} className="flex-1" style={{ backgroundColor: c }} />)}
               </div>
               <div className="flex justify-between text-slate-500 mt-0.5"><span>Pocos</span><span>Muchos</span></div>
+              <p className="mt-1 flex items-center gap-1.5"><span className="w-4 h-4 rounded-full bg-[#6B21A8] text-white text-[9px] font-bold flex items-center justify-center">1</span> Cluster (círculo punteado = radio)</p>
             </>
           )}
           {vista === 'hogares' && (
@@ -501,6 +541,48 @@ export const MapaZona: React.FC<Props> = ({ nse, leads, centroLat, centroLon, ra
           <p className="flex items-center gap-1.5 mt-1 border-t border-slate-200 pt-1">⭐ {PUNTO_PARTIDA.nombre}</p>
         </div>
       </div>
+
+      {vista === 'calor' && (
+        <div id="lista-clusters" className="bg-[#140E24] border border-purple-900/40 rounded-2xl p-4 space-y-2">
+          <p className="text-sm font-extrabold text-white">📍 Clusters de {nombreCapa(capaCalor)}</p>
+          {clusters.length === 0 ? (
+            <p className="text-xs text-gray-400">No hay concentraciones claras de este giro en la zona escaneada.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#1A1033] text-[#E9D5FF]"><tr>
+                  <th className="py-2 px-3">#</th><th className="py-2 px-3">Colonia</th><th className="py-2 px-3">C.P.</th>
+                  <th className="py-2 px-3 text-right">Negocios</th><th className="py-2 px-3 text-right">Radio</th>
+                  <th className="py-2 px-3 text-right">Distancia</th><th className="py-2 px-3 text-center">Ruta</th><th className="py-2 px-3 text-center">Meta</th></tr></thead>
+                <tbody className="divide-y divide-purple-900/30 text-gray-200">
+                  {clusters.map((c, i) => (
+                    <tr key={i}>
+                      <td className="py-2 px-3"><span className="w-6 h-6 rounded-full bg-[#6B21A8] text-white font-bold inline-flex items-center justify-center">{i + 1}</span></td>
+                      <td className="py-2 px-3 font-bold text-white">{c.colonia || '—'}</td>
+                      <td className="py-2 px-3 font-mono">{c.cp || '—'}</td>
+                      <td className="py-2 px-3 text-right font-mono">{c.negocios.toLocaleString('es-MX')}</td>
+                      <td className="py-2 px-3 text-right font-mono">{c.radioKm} km</td>
+                      <td className="py-2 px-3 text-right font-mono">{c.distKm} km</td>
+                      <td className="py-2 px-3 text-center"><a className="text-emerald-400 font-bold" href={rutaDesdeTrabajo(c.lat, c.lon)} target="_blank" rel="noopener noreferrer">🧭 Ir</a></td>
+                      <td className="py-2 px-3 text-center">
+                        <button
+                          onClick={() => { navigator.clipboard.writeText(`${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`); setCopiado(i); setTimeout(() => setCopiado(null), 1500); }}
+                          className="px-2 py-1 rounded-lg bg-[#1C1433] hover:bg-[#2A1D4A] text-[#E9D5FF] font-bold"
+                          title="Copia las coordenadas para poner un pin en Meta"
+                        >{copiado === i ? '✅' : '📋 Pin'}</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-[11px] text-gray-500">
+            Para Meta: en Ubicaciones elige "Soltar pin", pega las coordenadas y usa un radio de 1 km (el mínimo que permite Meta),
+            o pauta por el C.P. Para recorrer: los clusters son donde más negocios del giro hay juntos, en orden de tamaño.
+          </p>
+        </div>
+      )}
     </div>
   );
 };

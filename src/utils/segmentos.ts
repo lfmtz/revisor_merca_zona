@@ -16,3 +16,6 @@ export function segmentoDeClase(claseNormalizada: string): string | null {
   for (const p of PATRONES_SEGMENTO) if (p.re.test(claseNormalizada)) return p.id;
   return null;
 }
+
+/** Giros que se cuentan por cuadro del mapa de calor (orden fijo: posiciones 3.. del arreglo de densidad). */
+export const SEG_DENSIDAD = ['construccion', 'reparto', 'alimentos', 'automotriz', 'comida'] as const;

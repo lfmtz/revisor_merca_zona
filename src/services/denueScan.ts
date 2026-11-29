@@ -8,6 +8,7 @@ import {
   IndicadoresZona, indicadoresVacios, sumarIndicadores, calcularIndiceNse, nivelDesdeIndice, NivelNse,
 } from '../utils/nse';
 import { llamarApi } from './apiCliente';
+import { SEG_DENSIDAD } from '../utils/segmentos';
 import { PUNTO_PARTIDA, rutaDesdeTrabajo } from './apifyService';
 import type { LiveScanProgressUpdate } from '../types';
 
@@ -30,6 +31,7 @@ export interface CeldaDensidad {
   total: number;
   alto: number;
   bajo: number;
+  seg: Record<string, number>;   // negocios por giro de carga (construccion, reparto, …)
 }
 
 export interface ResultadoNse {
@@ -92,7 +94,7 @@ export async function escanearZonaDenue(
   let conTelefono = 0;
   const puntos: ZoneAnalysisResult['densidad_puntos'] = [];
   const negocios: any[] = [];
-  const densidad: Record<string, [number, number, number]> = {};
+  const densidad: Record<string, number[]> = {};
   let pasoDensidad = 0.0025;
   let terminadas = 0;
   let celdasConError = 0;
@@ -139,9 +141,9 @@ export async function escanearZonaDenue(
       }
       negocios.push(...(d.negocios || []));
       if (d.pasoDensidad) pasoDensidad = d.pasoDensidad;
-      for (const [k, [t, a, b]] of Object.entries<[number, number, number]>(d.densidad || {})) {
-        const v = densidad[k] || (densidad[k] = [0, 0, 0]);
-        v[0] += t; v[1] += a; v[2] += b;
+      for (const [k, arr] of Object.entries<number[]>(d.densidad || {})) {
+        const v = densidad[k] || (densidad[k] = new Array(3 + SEG_DENSIDAD.length).fill(0));
+        arr.forEach((x, idx) => { if (idx < v.length) v[idx] += x || 0; });
       }
       if (d.total) log(`Celda ${i + 1}/${celdas.length}: ${d.total.toLocaleString('es-MX')} negocios`, 'success');
     }
@@ -197,9 +199,11 @@ export async function escanearZonaDenue(
     };
   }).sort((a, b) => b.total - a.total);
   const indiceZona = calcularIndiceNse(indicadores);
-  const celdasDensidad: CeldaDensidad[] = Object.entries(densidad).map(([k, [t, a, b]]) => {
+  const celdasDensidad: CeldaDensidad[] = Object.entries(densidad).map(([k, v]) => {
     const [i, j] = k.split(',').map(Number);
-    return { lat: i * pasoDensidad, lon: j * pasoDensidad, paso: pasoDensidad, total: t, alto: a, bajo: b };
+    const seg: Record<string, number> = {};
+    SEG_DENSIDAD.forEach((sg, idx) => { if (v[3 + idx]) seg[sg] = v[3 + idx]; });
+    return { lat: i * pasoDensidad, lon: j * pasoDensidad, paso: pasoDensidad, total: v[0], alto: v[1], bajo: v[2], seg };
   });
   const nse: ResultadoNse = {
     indice: indiceZona, nivel: nivelDesdeIndice(indiceZona), indicadores, colonias: listaColonias,
