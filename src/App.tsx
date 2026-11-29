@@ -1057,7 +1057,7 @@ export default function App() {
             )}
 
             {activeResultsTab === 'calientes' && nseResult && (
-              <ZonasCalientes zona={zoneResult.coverage} radioKm={radioEscaneo} nse={nseResult} municipio={escaneoAlrededor ? '' : municipio} />
+              <ZonasCalientes zona={zoneResult.coverage} radioKm={radioEscaneo} nse={nseResult} municipio={escaneoAlrededor ? '' : municipio} centro={{ lat: geoCenter.lat, lon: geoCenter.lon }} />
             )}
             {activeResultsTab === 'calientes' && !nseResult && (
               <div className="bg-[#140E24] border border-purple-900/40 rounded-2xl p-6 text-sm text-gray-300">

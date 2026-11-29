@@ -240,7 +240,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 19.0414,
     lng: -98.2063,
     zoom: 10,
-    municipios: ["Puebla", "Tehuacán", "San Martín Texmelucan", "San Andrés Cholula", "San Pedro Cholula", "Atlixco", "Amozoc", "Huauchinango", "Teziutlán"],
+    municipios: ["Puebla", "Tehuacán", "San Andrés Cholula", "San Martín Texmelucan", "San Pedro Cholula", "Cuautlancingo", "Amozoc", "Atlixco", "Teziutlán", "Huauchinango", "Huejotzingo", "Izúcar de Matamoros", "Acajete", "Tepeaca", "Tecamachalco", "Acatzingo", "Xicotepec", "Zacatlán", "Quecholac", "Coronango", "Palmar de Bravo"],
     codigo_postal_prefijos: ["72", "73", "74", "75"]
   },
   "Querétaro": {
@@ -249,7 +249,7 @@ export const ESTADOS_DATA: Record<string, EstadoMexico> = {
     lat: 20.5888,
     lng: -100.3899,
     zoom: 11,
-    municipios: ["Santiago de Querétaro", "San Juan del Río", "El Marqués", "Corregidora", "Tequisquiapan", "Cadereyta de Montes", "Pedro Escobedo", "Huimilpan"],
+    municipios: ["Santiago de Querétaro", "San Juan del Río", "Corregidora", "El Marqués", "Pedro Escobedo", "Tequisquiapan"],
     codigo_postal_prefijos: ["76"]
   },
   "Quintana Roo": {

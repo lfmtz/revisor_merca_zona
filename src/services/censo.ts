@@ -84,7 +84,8 @@ export interface PerfilHogares {
 /** Resume los AGEB dentro del círculo (o los del municipio si se indica). */
 export function perfilZona(todos: Ageb[], centro: { lat: number; lon: number }, radioKm: number, municipio = ''): PerfilHogares {
   const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const mun = normal(municipio).split(' de ')[0];
+  // "Santiago de Querétaro" → "queretaro"; "Ecatepec de Morelos" → "ecatepec"
+  const mun = normal(municipio).replace(/^santiago de /, '').split(' de ')[0];
   const agebs = todos
     .map(a => ({ ...a, distancia_km: Number(km(centro.lat, centro.lon, a.lat, a.lon).toFixed(1)) }))
     .filter(a => mun ? normal(a.mun).includes(mun) : a.distancia_km <= radioKm);

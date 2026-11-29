@@ -62,6 +62,7 @@ export interface ResumenModelo {
   canalTop: string;
   pctMovil: number;
   pctCdmx: number; pctEdomex: number;
+  pctRegion: Record<string, number>;   // % del interés por estado (CDMX, Edomex, Puebla, Querétaro, otros)
   confianza: 'baja' | 'media' | 'alta';
 }
 
@@ -85,6 +86,7 @@ export function resumirModelos(ga: RespuestaGA): ResumenModelo[] {
         pctMovil: Math.round((100 * (dv.mobile || 0)) / totD),
         pctCdmx: Math.round((100 * (r['Ciudad de México'] || 0)) / totR),
         pctEdomex: Math.round((100 * (r['Estado de México'] || 0)) / totR),
+        pctRegion: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round((100 * (v || 0)) / totR)])),
         confianza: (m.clics_whatsapp >= 10 || m.vistas >= 100 ? 'alta' : m.clics_whatsapp >= 3 || m.vistas >= 30 ? 'media' : 'baja') as ResumenModelo['confianza'],
       };
     })
@@ -112,8 +114,14 @@ export interface ZonaCaliente {
   motivo: string;
 }
 
-const esCdmx = (cp: string) => { const n = Number(cp.slice(0, 2)); return n >= 1 && n <= 16; };
-const esEdomex = (cp: string) => { const n = Number(cp.slice(0, 2)); return n >= 50 && n <= 57; };
+// Estado de cada código postal por sus dos primeros dígitos (para sumar estados, agrega su rango aquí).
+const RANGOS_CP: [number, number, string][] = [
+  [1, 16, 'Ciudad de México'], [50, 57, 'Estado de México'], [72, 75, 'Puebla'], [76, 76, 'Querétaro'],
+];
+export const estadoDeCp = (cp: string): string => {
+  const n = Number(String(cp).slice(0, 2));
+  return RANGOS_CP.find(([a, b]) => n >= a && n <= b)?.[2] || 'otros';
+};
 
 export function zonasDelModelo(zonas: ZonaCp[], r: ResumenModelo, max = 12): ZonaCaliente[] {
   const p = r.perfil;
@@ -126,7 +134,7 @@ export function zonasDelModelo(zonas: ZonaCp[], r: ResumenModelo, max = 12): Zon
   };
   const base = (z: ZonaCp) => (p.tipo === 'trabajo' ? z.negocios : z.viviendas) || 0;
   // Ponderación por región donde está el interés en GA (sin anular ninguna)
-  const pesoRegion = (cp: string) => esCdmx(cp) ? 0.6 + r.pctCdmx / 100 : esEdomex(cp) ? 0.6 + r.pctEdomex / 100 : 0.6;
+  const pesoRegion = (cp: string) => 0.6 + (r.pctRegion?.[estadoDeCp(cp)] || 0) / 100;
 
   const filas = zonas.map(z => ({ z, bruto: mercado(z), base: base(z) })).filter(x => x.bruto > 0 && x.base > 0);
   const totB = filas.reduce((s, x) => s + x.bruto, 0) || 1;

@@ -16,6 +16,7 @@ interface Props {
   radioKm: number;
   nse: ResultadoNse;
   municipio?: string;
+  centro?: { lat: number; lon: number };   // centro del escaneo (por defecto, el punto de partida)
 }
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -24,6 +25,12 @@ const norm = (t: string) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Correo', directo: 'Directo', otros: 'Otros (TikTok, tarjeta, calle…)' };
 const FRANJAS = ['todo el día', ...Array.from({ length: 12 }, (_, i) => `${String(i * 2).padStart(2, '0')}:00–${String((i * 2 + 2) % 24).padStart(2, '0')}:00`)];
 const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
+
+const CORTO: Record<string, string> = { 'Ciudad de México': 'CDMX', 'Estado de México': 'Edomex', Puebla: 'Puebla', 'Querétaro': 'Qro' };
+const origen = (r: ResumenModelo) => {
+  const t = Object.entries(r.pctRegion || {}).filter(([k, v]) => k !== 'otros' && v > 0).sort((a, b) => b[1] - a[1]);
+  return t.length ? t.map(([k, v]) => `${CORTO[k] || k} ${v}%`).join(' · ') : '—';
+};
 
 interface NegocioVisita {
   id: string; nombre: string; actividad: string; estrato: string; telefono: string;
@@ -36,7 +43,8 @@ function km(lat1: number, lon1: number, lat2: number, lon2: number) {
   return 6371 * 2 * Math.asin(Math.sqrt(a));
 }
 
-export const ZonasCalientes: React.FC<Props> = ({ zona, radioKm, nse, municipio = '' }) => {
+export const ZonasCalientes: React.FC<Props> = ({ zona, radioKm, nse, municipio = '', centro }) => {
+  const c = centro || PUNTO_PARTIDA;
   const [desde, setDesde] = useState(haceDias(90));
   const [hasta, setHasta] = useState(hoy());
   const [ga, setGa] = useState<RespuestaGA | null>(null);
@@ -57,7 +65,7 @@ export const ZonasCalientes: React.FC<Props> = ({ zona, radioKm, nse, municipio 
   };
   useEffect(() => { consultar(); }, []);
   useEffect(() => {
-    cargarAgebs().then(t => setAgebs(perfilZona(t, PUNTO_PARTIDA, radioKm, municipio).agebs)).catch(() => setAgebs([]));
+    cargarAgebs().then(t => setAgebs(perfilZona(t, c, radioKm, municipio).agebs)).catch(() => setAgebs([]));
   }, [radioKm, municipio, zona]);
 
   const resumenes = useMemo(() => (ga ? resumirModelos(ga) : []), [ga]);
@@ -77,7 +85,7 @@ export const ZonasCalientes: React.FC<Props> = ({ zona, radioKm, nse, municipio 
     for (const seg of actual.perfil.segmentos) {
       for (const termino of BUSQUEDAS_SEGMENTO[seg] || []) {
         try {
-          const qs = new URLSearchParams({ termino, lat: String(PUNTO_PARTIDA.lat), lon: String(PUNTO_PARTIDA.lon), radio_m: String(radio), limite: '1500' });
+          const qs = new URLSearchParams({ termino, lat: String(c.lat), lon: String(c.lon), radio_m: String(radio), limite: '1500' });
           const d = await llamarApi(`/api/denue?${qs.toString()}`);
           for (const it of d.items || []) {
             const sg = segmentoDeClase(norm(it.actividad));
@@ -197,7 +205,7 @@ export const ZonasCalientes: React.FC<Props> = ({ zona, radioKm, nse, municipio 
                     <Celda>{mejoresFranjas(r.horas, 2).join(', ') || '—'}</Celda>
                     <Celda>{r.dias.slice(0, 2).map(d => nombreDia(d.dia)).join(', ') || '—'}</Celda>
                     <Celda>{CANAL[r.canalTop] || r.canalTop}</Celda>
-                    <Celda>CDMX {r.pctCdmx}% · Edomex {r.pctEdomex}%</Celda>
+                    <Celda>{origen(r)}</Celda>
                     <Celda><span className={r.confianza === 'alta' ? 'text-emerald-400' : r.confianza === 'media' ? 'text-amber-300' : 'text-gray-500'}>{r.confianza}</span></Celda>
                   </tr>
                 ))}
@@ -246,7 +254,7 @@ export const ZonasCalientes: React.FC<Props> = ({ zona, radioKm, nse, municipio 
               </table>
             </div>
           )}
-          <p className="text-[11px] text-gray-500">Afinidad ×1.5 = esa zona concentra 50% más del perfil del modelo que el promedio de tu radio. Se pondera por dónde está el interés en GA (CDMX/Edomex).</p>
+          <p className="text-[11px] text-gray-500">Afinidad ×1.5 = esa zona concentra 50% más del perfil del modelo que el promedio de tu radio. Se pondera por el estado de donde viene el interés en GA.</p>
 
           {/* Negocios para visitar */}
           {actual.perfil.tipo === 'trabajo' && (
