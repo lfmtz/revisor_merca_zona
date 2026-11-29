@@ -49,6 +49,12 @@ export const ESTADOS_CON_DATOS = [
   'Ciudad de México', 'México', 'Puebla', 'Querétaro', 'Hidalgo', 'Tlaxcala', 'Morelos', 'Guanajuato',
 ];
 
+/** Clave INEGI de cada estado con datos. */
+export const CLAVE_ENTIDAD: Record<string, string> = {
+  'Ciudad de México': '09', 'México': '15', Puebla: '21', 'Querétaro': '22',
+  Hidalgo: '13', Tlaxcala: '29', Morelos: '17', Guanajuato: '11',
+};
+
 /** Nombre para mostrar ("México" → "Estado de México"; la clave interna no cambia). */
 export const nombreEstado = (e: string) => (e === 'México' ? 'Estado de México' : e);
 

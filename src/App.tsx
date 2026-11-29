@@ -50,6 +50,7 @@ import { PanelBuyer } from './components/PanelBuyer';
 import { PlanMeta } from './components/PlanMeta';
 import { cerrarSesion } from './services/apiCliente';
 import { ZonasCalientes } from './components/ZonasCalientes';
+import { RadiografiaCarga } from './components/RadiografiaCarga';
 import { 
   MapPin, 
   Play, 
@@ -136,6 +137,7 @@ export default function App() {
   const [zoneResult, setZoneResult] = useState<ZoneAnalysisResult | null>(null);
   const [leadsList, setLeadsList] = useState<Lead[]>([]);
   const [nseResult, setNseResult] = useState<ResultadoNse | null>(null);
+  const [seccion, setSeccion] = useState<'prospeccion' | 'radiografia'>('prospeccion');
   const [activeResultsTab, setActiveResultsTab] = useState<'categorias' | 'nse' | 'buyer' | 'meta' | 'calientes' | 'mapa' | 'leads' | 'inteligencia' | 'exportar'>('categorias');
   const [categorySearch, setCategorySearch] = useState<string>('');
   const [leadsSearch, setLeadsSearch] = useState<string>('');
@@ -310,7 +312,7 @@ export default function App() {
   return (
     <div id="leadscrapper-app-root" className="min-h-screen bg-[#0A0713] text-white flex flex-col font-sans selection:bg-[#9333EA] selection:text-white">
       {/* Top Navbar */}
-      <header id="main-header" className="h-16 border-b border-[#2D1B4E]/80 bg-[#130E22]/90 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 flex items-center justify-between shadow-lg">
+      <header id="main-header" className="min-h-16 border-b border-[#2D1B4E]/80 bg-[#130E22]/90 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#9333EA] to-[#C084FC] flex items-center justify-center shadow-lg shadow-purple-900/40">
             <Store className="w-5 h-5 text-white" />
@@ -320,7 +322,7 @@ export default function App() {
               <h1 className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-[#E9D5FF] to-[#C084FC] bg-clip-text text-transparent">
                 LeadScrapper MX
               </h1>
-              <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-[#9333EA]/30 text-[#C084FC] border border-[#9333EA]/40">
+              <span className="hidden sm:inline text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-[#9333EA]/30 text-[#C084FC] border border-[#9333EA]/40">
                 Grid Engine v2.4
               </span>
             </div>
@@ -328,6 +330,20 @@ export default function App() {
               Motor territorial de prospección comercial sin límite de 120 resultados
             </p>
           </div>
+        </div>
+
+        {/* Apartados: prospección de calle / radiografía de carga */}
+        <div className="order-last w-full md:order-none md:w-auto flex items-center justify-center gap-1 bg-[#0A0713] p-1 rounded-xl border border-purple-900/60">
+          {([['prospeccion', '📍 Prospección'], ['radiografia', '🏭 Radiografía de carga']] as const).map(([k, t]) => (
+            <button
+              key={k}
+              id={`nav-${k}`}
+              onClick={() => setSeccion(k)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${seccion === k ? 'bg-gradient-to-r from-[#6B21A8] to-[#9333EA] text-white shadow' : 'text-[#E9D5FF]/70 hover:text-white'}`}
+            >
+              {t}
+            </button>
+          ))}
         </div>
 
         {/* Action Controls */}
@@ -364,6 +380,9 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-6">
+        {/* Se quedan montados los dos apartados para no perder lo que ya analizaste al cambiar */}
+        <div className={seccion === 'radiografia' ? '' : 'hidden'}><RadiografiaCarga /></div>
+        <div className={seccion === 'radiografia' ? 'hidden' : 'space-y-6'}>
         
         <>
             {/* ═════════════════════════════════════════════════════════════════════ */}
@@ -1494,6 +1513,7 @@ export default function App() {
         )}
 
         </>
+        </div>
 
       </main>
 
